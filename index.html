@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Student Management System</title>
+    <meta name="description" content="A React-based Student Management System demonstrating core React concepts." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+    <!-- React 18 via CDN — no build tool needed, open index.html directly in browser -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <!-- Babel: transforms JSX syntax into regular JavaScript in the browser -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+      /* ─── CSS Reset & Design Tokens ──────────────────────────────────── */
+      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+      :root {
+        --bg-base:        #0f1117;
+        --bg-surface:     #1a1d27;
+        --bg-card:        #21243a;
+        --accent-primary: #6c63ff;
+        --accent-glow:    rgba(108,99,255,0.28);
+        --accent-danger:  #ff5370;
+        --accent-success: #00e5a0;
+        --accent-warn:    #ffb74d;
+        --text-primary:   #eaeaf4;
+        --text-secondary: #8b8fa8;
+        --text-muted:     #55596e;
+        --border:         rgba(255,255,255,0.07);
+        --radius-sm:      8px;
+        --radius-md:      14px;
+        --radius-lg:      22px;
+        --shadow:         0 8px 32px rgba(0,0,0,0.45);
+        --transition:     all 0.22s cubic-bezier(.4,0,.2,1);
+      }
+
+      html { scroll-behavior: smooth; }
+
+      body {
+        font-family: 'Inter', system-ui, sans-serif;
+        background: var(--bg-base);
+        color: var(--text-primary);
+        min-height: 100vh;
+        padding: 2rem 1rem 5rem;
+        background-image:
+          radial-gradient(ellipse 80% 50% at 50% -20%, rgba(108,99,255,0.18) 0%, transparent 70%);
+      }
+
+      /* ─── App Shell ───────────────────────────────────────────────────── */
+      .app-wrapper {
+        max-width: 900px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 2rem;
+      }
+
+      /* ─── Header ──────────────────────────────────────────────────────── */
+      .app-header {
+        text-align: center;
+        padding: 2.5rem 1rem 1rem;
+        animation: fadeDown 0.6s ease both;
+      }
+      .app-header .badge {
+        display: inline-block;
+        background: rgba(108,99,255,0.15);
+        border: 1px solid rgba(108,99,255,0.4);
+        color: #a89eff;
+        font-size: 0.7rem;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        padding: 4px 14px;
+        border-radius: 99px;
+        margin-bottom: 1rem;
+      }
+      .app-header h1 {
+        font-size: clamp(1.8rem, 5vw, 2.8rem);
+        font-weight: 800;
+        background: linear-gradient(135deg, #ffffff 0%, #a89eff 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        line-height: 1.2;
+      }
+      .app-header p {
+        margin-top: 0.6rem;
+        color: var(--text-secondary);
+        font-size: 0.9rem;
+      }
+
+      /* ─── Stats Bar ───────────────────────────────────────────────────── */
+      .stats-bar {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+        animation: fadeUp 0.5s 0.1s ease both;
+      }
+      .stat-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        padding: 1.1rem 1.4rem;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        transition: var(--transition);
+      }
+      .stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+      .stat-card .stat-label {
+        font-size: 0.7rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: var(--text-muted);
+      }
+      .stat-card .stat-value {
+        font-size: 1.7rem;
+        font-weight: 800;
+        color: var(--text-primary);
+      }
+      .stat-card .stat-value.purple { color: var(--accent-primary); }
+      .stat-card .stat-value.green  { color: var(--accent-success); }
+      .stat-card .stat-value.yellow { color: var(--accent-warn); }
+
+      /* ─── Form Card ───────────────────────────────────────────────────── */
+      .form-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        padding: 2rem;
+        box-shadow: var(--shadow);
+        animation: fadeUp 0.5s 0.2s ease both;
+      }
+      .form-card h2 {
+        font-size: 1.05rem;
+        font-weight: 700;
+        margin-bottom: 1.4rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .form-card h2 .icon {
+        background: var(--accent-primary);
+        width: 28px; height: 28px;
+        border-radius: 7px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.85rem;
+      }
+      .form-grid {
+        display: grid;
+        grid-template-columns: 1fr 2fr 1fr;
+        gap: 1rem;
+      }
+      .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .form-group label {
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+      .form-group input {
+        background: var(--bg-card);
+        border: 1.5px solid var(--border);
+        border-radius: var(--radius-sm);
+        color: var(--text-primary);
+        font-family: inherit;
+        font-size: 0.95rem;
+        padding: 0.65rem 0.9rem;
+        outline: none;
+        transition: var(--transition);
+        width: 100%;
+      }
+      .form-group input:focus {
+        border-color: var(--accent-primary);
+        box-shadow: 0 0 0 3px var(--accent-glow);
+      }
+      .form-group input.error-input { border-color: var(--accent-danger); }
+      .error-msg {
+        font-size: 0.73rem;
+        color: var(--accent-danger);
+      }
+      .form-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 1.2rem;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+      .form-hint { font-size: 0.78rem; color: var(--text-muted); }
+
+      /* ─── Buttons ─────────────────────────────────────────────────────── */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.4rem;
+        font-family: inherit;
+        font-weight: 600;
+        font-size: 0.9rem;
+        border: none;
+        border-radius: var(--radius-sm);
+        cursor: pointer;
+        transition: var(--transition);
+      }
+      .btn-primary {
+        background: var(--accent-primary);
+        color: #fff;
+        padding: 0.65rem 1.6rem;
+        box-shadow: 0 4px 18px var(--accent-glow);
+      }
+      .btn-primary:hover {
+        background: #7e77ff;
+        transform: translateY(-1px);
+        box-shadow: 0 6px 24px var(--accent-glow);
+      }
+      .btn-primary:active { transform: scale(0.97); }
+      .btn-danger {
+        background: rgba(255,83,112,0.10);
+        color: var(--accent-danger);
+        border: 1px solid rgba(255,83,112,0.22);
+        padding: 0.4rem 0.85rem;
+        font-size: 0.8rem;
+        border-radius: 6px;
+      }
+      .btn-danger:hover {
+        background: rgba(255,83,112,0.22);
+        transform: scale(1.04);
+      }
+
+      /* ─── Table Card ──────────────────────────────────────────────────── */
+      .table-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+        box-shadow: var(--shadow);
+        animation: fadeUp 0.5s 0.3s ease both;
+      }
+      .table-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1.3rem 1.8rem;
+        border-bottom: 1px solid var(--border);
+      }
+      .table-header h2 {
+        font-size: 1.02rem;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .count-badge {
+        background: var(--accent-primary);
+        color: #fff;
+        font-size: 0.7rem;
+        font-weight: 700;
+        padding: 2px 9px;
+        border-radius: 99px;
+      }
+      .table-wrap { overflow-x: auto; }
+      table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+      thead th {
+        background: var(--bg-card);
+        color: var(--text-muted);
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        padding: 0.85rem 1.4rem;
+        text-align: left;
+        border-bottom: 1px solid var(--border);
+      }
+      tbody tr {
+        border-bottom: 1px solid var(--border);
+        transition: var(--transition);
+      }
+      tbody tr:last-child { border-bottom: none; }
+      tbody tr:hover { background: rgba(108,99,255,0.05); }
+      tbody td { padding: 0.95rem 1.4rem; vertical-align: middle; }
+
+      .roll-chip {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        color: var(--text-secondary);
+        font-weight: 600;
+        font-size: 0.78rem;
+        padding: 3px 10px;
+        border-radius: 6px;
+      }
+      .student-name { font-weight: 600; color: var(--text-primary); }
+      .marks-pill {
+        display: inline-flex;
+        align-items: center;
+        font-weight: 700;
+        font-size: 0.82rem;
+        padding: 3px 11px;
+        border-radius: 99px;
+      }
+      .grade-a { background: rgba(0,229,160,0.12);  color: var(--accent-success); }
+      .grade-b { background: rgba(100,200,255,0.12); color: #64c8ff; }
+      .grade-c { background: rgba(255,183,77,0.12);  color: var(--accent-warn); }
+      .grade-f { background: rgba(255,83,112,0.12);  color: var(--accent-danger); }
+
+      /* ─── Empty State ─────────────────────────────────────────────────── */
+      .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        color: var(--text-muted);
+        animation: fadeIn 0.4s ease;
+      }
+      .empty-state .empty-icon { font-size: 3.5rem; margin-bottom: 1rem; opacity: 0.4; }
+      .empty-state h3 { font-size: 1.05rem; color: var(--text-secondary); margin-bottom: 0.4rem; }
+      .empty-state p  { font-size: 0.85rem; }
+
+      /* ─── Toast ───────────────────────────────────────────────────────── */
+      .toast-container {
+        position: fixed;
+        bottom: 1.5rem;
+        right: 1.5rem;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        pointer-events: none;
+      }
+      .toast {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        padding: 0.7rem 1.2rem;
+        font-size: 0.84rem;
+        font-weight: 500;
+        color: var(--text-primary);
+        box-shadow: var(--shadow);
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        animation: slideIn 0.3s ease;
+      }
+      .toast.success { border-left: 3px solid var(--accent-success); }
+      .toast.error   { border-left: 3px solid var(--accent-danger); }
+      .toast.info    { border-left: 3px solid var(--accent-primary); }
+
+      /* ─── Animations ──────────────────────────────────────────────────── */
+      @keyframes fadeDown { from { opacity:0; transform:translateY(-16px); } to { opacity:1; transform:translateY(0); } }
+      @keyframes fadeUp   { from { opacity:0; transform:translateY(16px);  } to { opacity:1; transform:translateY(0); } }
+      @keyframes fadeIn   { from { opacity:0; } to { opacity:1; } }
+      @keyframes slideIn  { from { opacity:0; transform:translateX(50px); } to { opacity:1; transform:translateX(0); } }
+      @keyframes rowIn    { from { opacity:0; transform:translateX(-8px); } to { opacity:1; transform:translateX(0); } }
+      .row-animate { animation: rowIn 0.3s ease both; }
+
+      /* ─── Responsive ──────────────────────────────────────────────────── */
+      @media (max-width: 640px) {
+        .form-grid  { grid-template-columns: 1fr; }
+        .stats-bar  { grid-template-columns: 1fr 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <!--
+    ═══════════════════════════════════════════════════════════════════════
+      REACT APPLICATION
+      type="text/babel" — Babel reads this script tag and compiles the
+      JSX syntax into plain JavaScript the browser can execute.
+    ═══════════════════════════════════════════════════════════════════════
+    -->
+    <script type="text/babel">
+
+      // Destructure hooks from the global React object (CDN usage pattern)
+      const { useState, useCallback } = React;
+
+      /* ══════════════════════════════════════════════════════════════════
+         ★ CONCEPT 1 — COMPONENT: Toast
+            A focused, presentational child component.
+            It receives its data exclusively via Props and renders nothing
+            of its own — no internal state.
+         ══════════════════════════════════════════════════════════════════ */
+      function Toast({ toasts }) {
+        // ★ CONCEPT 3 — PROPS: `toasts` array is passed in from the parent App
+
+        const icons = { success: '✅', error: '🗑️', info: 'ℹ️' };
+
+        return (
+          /* ★ CONCEPT 2 — JSX: HTML-like syntax with className (not class),
+             and JS expressions wrapped in curly braces {}.              */
+          <div className="toast-container">
+            {toasts.map(t => (
+              <div key={t.id} className={`toast ${t.type}`}>
+                <span>{icons[t.type]}</span>
+                {t.message}
+              </div>
+            ))}
+          </div>
+        );
+      }
+
+      /* ══════════════════════════════════════════════════════════════════
+         ★ CONCEPT 1 — COMPONENT: StatsBar
+            Pure presentational component. Derives stats from the
+            `students` prop and renders them. Zero internal state.
+         ══════════════════════════════════════════════════════════════════ */
+      function StatsBar({ students }) {
+        // ★ CONCEPT 3 — PROPS: receives `students` array from App
+
+        const total   = students.length;
+        const avg     = total
+          ? (students.reduce((sum, s) => sum + s.marks, 0) / total).toFixed(1)
+          : '—';
+        const highest = total ? Math.max(...students.map(s => s.marks)) : '—';
+
+        return (
+          <div className="stats-bar">
+            <div className="stat-card">
+              <span className="stat-label">Total Students</span>
+              <span className="stat-value purple">{total}</span>
+            </div>
+            <div className="stat-card">
+              <span className="stat-label">Class Average</span>
+              <span className="stat-value green">{avg}</span>
+            </div>
+            <div className="stat-card">
+              <span className="stat-label">Highest Marks</span>
+              <span className="stat-value yellow">{highest}</span>
+            </div>
+          </div>
+        );
+      }
+
+      /* ══════════════════════════════════════════════════════════════════
+         ★ CONCEPT 1 — COMPONENT: StudentForm
+            Manages its own local input state and validation.
+            Calls a parent callback (prop) to communicate a new student up.
+         ══════════════════════════════════════════════════════════════════ */
+      function StudentForm({ onAddStudent, existingRolls }) {
+        // ★ CONCEPT 3 — PROPS:
+        //    onAddStudent  → callback function from App to add a student
+        //    existingRolls → array of roll numbers already taken (for uniqueness check)
+
+        /* ★ CONCEPT 4 — useState:
+           `form` holds the current value of every input field.
+           React re-renders the component whenever setForm() is called.   */
+        const [form, setForm] = useState({ roll: '', name: '', marks: '' });
+
+        /* ★ CONCEPT 4 — useState:
+           `errors` stores per-field validation error messages.            */
+        const [errors, setErrors] = useState({});
+
+        /* ──────────────────────────────────────────────────────────────
+           ★ CONCEPT 5 — EVENT HANDLING
+           ★ CONCEPT 6 — FORM HANDLING (Controlled Components)
+
+           handleChange fires on every keystroke (onChange event).
+           It updates the matching field in `form` state, making each
+           <input> a "Controlled Component" — React controls its value.  */
+        const handleChange = (e) => {
+          const { name, value } = e.target;
+          setForm(prev => ({ ...prev, [name]: value }));
+          // Clear the field's error as the user corrects their input
+          if (errors[name]) setErrors(prev => ({ ...prev, [name]: '' }));
+        };
+
+        /* ──────────────────────────────────────────────────────────────
+           ★ CONCEPT 8 — BASIC VALIDATION
+           validate() checks all three fields before allowing submission.  */
+        const validate = () => {
+          const e = {};
+
+          // Roll Number: required, positive number, and must be unique
+          if (!form.roll.trim()) {
+            e.roll = 'Roll number is required.';
+          } else if (isNaN(form.roll) || Number(form.roll) <= 0) {
+            e.roll = 'Enter a positive number.';
+          } else if (existingRolls.includes(Number(form.roll))) {
+            e.roll = '⚠️ Roll number already exists!';  // uniqueness check
+          }
+
+          // Name: required and at least 2 characters
+          if (!form.name.trim()) {
+            e.name = 'Student name cannot be empty.';
+          } else if (form.name.trim().length < 2) {
+            e.name = 'Name must be at least 2 characters.';
+          }
+
+          // Marks: required and must be between 0 and 100
+          const m = Number(form.marks);
+          if (form.marks === '') {
+            e.marks = 'Marks are required.';
+          } else if (isNaN(m)) {
+            e.marks = 'Marks must be a number.';
+          } else if (m < 0 || m > 100) {
+            e.marks = 'Marks must be between 0 and 100.';
+          }
+
+          setErrors(e);
+          return Object.keys(e).length === 0;  // true means all fields are valid
+        };
+
+        /* ──────────────────────────────────────────────────────────────
+           ★ CONCEPT 5 — EVENT HANDLING: form submit
+           ★ CONCEPT 6 — FORM HANDLING: e.preventDefault() stops the
+             browser from reloading the page on submit.                  */
+        const handleSubmit = (e) => {
+          e.preventDefault();          // prevent default browser form submit
+          if (!validate()) return;     // ★ CONCEPT 8 — abort if validation fails
+
+          const newStudent = {
+            id:    Date.now(),         // unique ID using timestamp
+            roll:  Number(form.roll),
+            name:  form.name.trim(),
+            marks: Number(form.marks),
+          };
+
+          onAddStudent(newStudent);    // ★ CONCEPT 3 — PROPS: call parent's callback
+          setForm({ roll: '', name: '', marks: '' });  // ★ CONCEPT 4 — reset form state
+          setErrors({});
+        };
+
+        return (
+          /* ★ CONCEPT 2 — JSX */
+          <div className="form-card">
+            <h2>
+              <span className="icon">➕</span>
+              Add New Student
+            </h2>
+
+            {/* ★ CONCEPT 6 — FORM HANDLING: controlled <form> */}
+            <form onSubmit={handleSubmit} noValidate>
+              <div className="form-grid">
+
+                {/* Roll Number */}
+                <div className="form-group">
+                  <label htmlFor="roll">Roll Number</label>
+                  <input
+                    id="roll"
+                    type="number"
+                    name="roll"
+                    placeholder="e.g. 103"
+                    value={form.roll}          /* ★ CONCEPT 6 — value tied to state */
+                    onChange={handleChange}    /* ★ CONCEPT 5 — event handler */
+                    className={errors.roll ? 'error-input' : ''}
+                  />
+                  {/* ★ CONCEPT 7 — CONDITIONAL RENDERING: && short-circuit */}
+                  {errors.roll && <span className="error-msg">{errors.roll}</span>}
+                </div>
+
+                {/* Student Name */}
+                <div className="form-group">
+                  <label htmlFor="name">Student Name</label>
+                  <input
+                    id="name"
+                    type="text"
+                    name="name"
+                    placeholder="e.g. Alice Johnson"
+                    value={form.name}          /* ★ CONCEPT 6 — controlled */
+                    onChange={handleChange}
+                    className={errors.name ? 'error-input' : ''}
+                  />
+                  {errors.name && <span className="error-msg">{errors.name}</span>}
+                </div>
+
+                {/* Marks */}
+                <div className="form-group">
+                  <label htmlFor="marks">Marks (0–100)</label>
+                  <input
+                    id="marks"
+                    type="number"
+                    name="marks"
+                    placeholder="e.g. 87"
+                    min="0" max="100"
+                    value={form.marks}         /* ★ CONCEPT 6 — controlled */
+                    onChange={handleChange}
+                    className={errors.marks ? 'error-input' : ''}
+                  />
+                  {errors.marks && <span className="error-msg">{errors.marks}</span>}
+                </div>
+
+              </div>
+
+              <div className="form-footer">
+                <span className="form-hint">
+                  💡 Roll numbers must be unique &nbsp;·&nbsp; Marks must be 0–100
+                </span>
+                {/* ★ CONCEPT 5 — EVENT HANDLING: type="submit" triggers onSubmit */}
+                <button type="submit" className="btn btn-primary">
+                  ＋ &nbsp;Add Student
+                </button>
+              </div>
+            </form>
+          </div>
+        );
+      }
+
+      /* ══════════════════════════════════════════════════════════════════
+         ★ CONCEPT 1 — COMPONENT: StudentTable
+            Receives `students` (data) and `onDelete` (callback) via Props.
+            Renders the table or the empty state. No internal state.
+         ══════════════════════════════════════════════════════════════════ */
+      function StudentTable({ students, onDelete }) {
+        // ★ CONCEPT 3 — PROPS:
+        //    students → array of student objects to display
+        //    onDelete → callback that tells App to remove a student
+
+        // Helper: map a mark to a letter grade and CSS class
+        const getGrade = (marks) => {
+          if (marks >= 85) return { label: 'A+', cls: 'grade-a' };
+          if (marks >= 70) return { label: 'A',  cls: 'grade-a' };
+          if (marks >= 55) return { label: 'B',  cls: 'grade-b' };
+          if (marks >= 40) return { label: 'C',  cls: 'grade-c' };
+          return              { label: 'F',  cls: 'grade-f' };
+        };
+
+        return (
+          <div className="table-card">
+            <div className="table-header">
+              <h2>
+                📋 Student Records
+                {/* ★ CONCEPT 7 — CONDITIONAL RENDERING: badge only when list is non-empty */}
+                {students.length > 0 && (
+                  <span className="count-badge">{students.length}</span>
+                )}
+              </h2>
+            </div>
+
+            {/* ★ CONCEPT 7 — CONDITIONAL RENDERING:
+                Ternary ( condition ? A : B ) renders the table OR the empty message. */}
+            {students.length === 0 ? (
+
+              /* Empty state — shown when no students have been added */
+              <div className="empty-state">
+                <div className="empty-icon">🎓</div>
+                <h3>No student records found</h3>
+                <p>Use the form above to add your first student.</p>
+              </div>
+
+            ) : (
+
+              /* Data table — shown when at least one student exists */
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Roll No.</th>
+                      <th>Student Name</th>
+                      <th>Marks</th>
+                      <th>Grade</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {/* ★ CONCEPT 2 — JSX: .map() renders a <tr> for each student.
+                        `key` is required by React to efficiently track list items. */}
+                    {students.map((student, index) => {
+                      const { label, cls } = getGrade(student.marks);
+                      return (
+                        <tr key={student.id} className="row-animate">
+                          <td style={{ color: 'var(--text-muted)', fontWeight: 600 }}>
+                            {index + 1}
+                          </td>
+                          <td>
+                            <span className="roll-chip">#{student.roll}</span>
+                          </td>
+                          <td>
+                            <span className="student-name">{student.name}</span>
+                          </td>
+                          <td style={{ fontWeight: 600 }}>
+                            {student.marks}
+                          </td>
+                          <td>
+                            <span className={`marks-pill ${cls}`}>
+                              {label} — {student.marks}%
+                            </span>
+                          </td>
+                          <td>
+                            {/* ★ CONCEPT 5 — EVENT HANDLING: onClick fires handleDelete in App
+                                ★ CONCEPT 3 — PROPS: onDelete callback received from parent    */}
+                            <button
+                              className="btn btn-danger"
+                              onClick={() => onDelete(student.id)}
+                            >
+                              🗑 Delete
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        );
+      }
+
+      /* ══════════════════════════════════════════════════════════════════
+         ★ CONCEPT 1 — COMPONENT: App  (Root / Parent Component)
+
+         This is the top-level component that:
+           ▸ Owns the students array in state (single source of truth)
+           ▸ Passes data DOWN to children via Props
+           ▸ Passes callback functions DOWN to children via Props so
+             children can communicate changes back up to App
+         ══════════════════════════════════════════════════════════════════ */
+      function App() {
+
+        /* ★ CONCEPT 4 — useState:
+           The `students` array is the single source of truth for all
+           student data. Any child that needs to read or modify students
+           must go through App (via props or callbacks).
+           Pre-seeded with two demo records so the UI is not blank.       */
+        const [students, setStudents] = useState([
+          { id: 1, roll: 101, name: 'Alice Johnson', marks: 92 },
+          { id: 2, roll: 102, name: 'Bob Martinez',  marks: 67 },
+        ]);
+
+        /* ★ CONCEPT 4 — useState: toast queue for notifications          */
+        const [toasts, setToasts] = useState([]);
+
+        // Helper: push a toast, then auto-remove it after 2.5 seconds
+        const showToast = useCallback((message, type = 'info') => {
+          const id = Date.now();
+          setToasts(prev => [...prev, { id, message, type }]);
+          setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 2500);
+        }, []);
+
+        /* ★ CONCEPT 5 — EVENT HANDLING: handler passed as prop to StudentForm
+           When StudentForm calls onAddStudent(newStudent), this runs.     */
+        const handleAddStudent = useCallback((newStudent) => {
+          setStudents(prev => [...prev, newStudent]);  // ★ CONCEPT 4 — update state
+          showToast(`${newStudent.name} added successfully!`, 'success');
+        }, [showToast]);
+
+        /* ★ CONCEPT 5 — EVENT HANDLING: handler passed as prop to StudentTable
+           When StudentTable calls onDelete(id), this filters out that row. */
+        const handleDeleteStudent = useCallback((id) => {
+          const found = students.find(s => s.id === id);
+          setStudents(prev => prev.filter(s => s.id !== id));  // ★ CONCEPT 4
+          if (found) showToast(`${found.name} removed.`, 'error');
+        }, [students, showToast]);
+
+        // Derive a list of existing roll numbers to pass to the form for validation
+        const existingRolls = students.map(s => s.roll);
+
+        /* ★ CONCEPT 2 — JSX:
+           The return value is JSX — the component tree React will render.
+           Child components are referenced as custom HTML-like tags.        */
+        return (
+          <div className="app-wrapper">
+
+            {/* ── Page Header ─────────────────────────────────────────── */}
+            <header className="app-header">
+              <div className="badge">React Concepts Demo</div>
+              <h1>Student Management System</h1>
+              <p>
+                Components · JSX · Props · useState · Events · Form Handling ·
+                Conditional Rendering · Validation
+              </p>
+            </header>
+
+            {/* ★ CONCEPT 1 — COMPONENT: StatsBar
+                ★ CONCEPT 3 — PROPS: students array passed as prop         */}
+            <StatsBar students={students} />
+
+            {/* ★ CONCEPT 1 — COMPONENT: StudentForm
+                ★ CONCEPT 3 — PROPS:
+                  onAddStudent  → callback so StudentForm can add to state
+                  existingRolls → data so StudentForm can check uniqueness  */}
+            <StudentForm
+              onAddStudent={handleAddStudent}
+              existingRolls={existingRolls}
+            />
+
+            {/* ★ CONCEPT 1 — COMPONENT: StudentTable
+                ★ CONCEPT 3 — PROPS:
+                  students → data to render
+                  onDelete → callback so StudentTable can remove a row      */}
+            <StudentTable
+              students={students}
+              onDelete={handleDeleteStudent}
+            />
+
+            {/* ★ CONCEPT 1 — COMPONENT: Toast
+                ★ CONCEPT 3 — PROPS: toasts queue                           */}
+            <Toast toasts={toasts} />
+
+          </div>
+        );
+      }
+
+      /* ─── Mount the React tree into the DOM ─────────────────────────────
+         createRoot() is the React 18 API to bootstrap the application.    */
+      const root = ReactDOM.createRoot(document.getElementById('root'));
+      root.render(<App />);
+
+    </script>
+  </body>
+</html>
